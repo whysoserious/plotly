@@ -1291,16 +1291,17 @@ sprawdzisz* (~/Test:/~), a gdzie logika jest czysta — testem automatycznym (~/
 ~--simulate~ (~MockTransport~). Skróty: *U* = unit (~#[cfg(test)]~ w module), *I* =
 integration (~tests/~, na ~MockTransport~/~TcpTransport~).
 
-*Rytm pracy nad każdym krokiem (kontrakt „done"):* po napisaniu kodu kroku *nie commituję
-od razu*. Zamiast tego:
+*Rytm pracy nad każdym krokiem (kontrakt „done"):* po napisaniu kodu kroku sam odpalam
+~cargo fmt --check~, ~cargo clippy~ i ~cargo test~, a gdy przechodzą — *od razu commit i push, bez
+pytania* (od 2026-12-01; komunikat po angielsku, jeden krok = jeden commit). Potem:
 1. *Wypisuję komendy testów do odpalenia przez Ciebie* — komplet do skopiowania: ~cargo fmt
    --check~, ~cargo clippy~, ~cargo test~ (oraz konkretny ~cargo test <nazwa>~ dla testów
    /Auto:/ tego kroku) i ~cargo run -- …~ z właściwymi flagami.
 2. *Dla kroków sprzętowych (✱)* — dodatkowo krótka *instrukcja jak sprawdzić funkcję na
    maszynie*: co podłączyć, co wcisnąć i co ma się fizycznie stać (wg /Test:/ danego kroku).
-3. *Pytam, czy kontynuować* — czekam, aż potwierdzisz, że testy przeszły i funkcja działa.
-4. *Dopiero po Twoim „tak"* — robię *commit* tego kroku (komunikat po angielsku; jeden krok =
-   jeden commit) i zaznaczam ~[X]~ w planie. Bez potwierdzenia nie commituję i nie ruszam dalej.
+3. *Pytam, czy kontynuować* — czekam, aż potwierdzisz, że funkcja działa.
+4. *Dopiero po Twoim „tak"* — zaznaczam ~[X]~ w planie (też commit i push). Bez potwierdzenia nie
+   odhaczam kroku i nie ruszam dalej.
 
 ** Faza 0 — szkielet, logowanie, mock, spike protokołu
 - [X] *0.1 ~cargo init~ + CI lokalne.* Pusty bin, ~cargo build~/~clippy~/~fmt~ przechodzą;
