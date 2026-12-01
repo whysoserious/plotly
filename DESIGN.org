@@ -391,7 +391,8 @@ więcej, bo estymata liczy ruch Z po 54 ms).
 
 *Czego świadomie NIE zrobiono:* łączenia ścieżek przy mikroskopijnych przerwach
 (~min_gap = 0.008 in~ w referencji) i reorderu — to krok *5.2*, *odpuszczony*, bo użytkownik
-robi jedno i drugie w vpype przed wczytaniem pliku.
+robi jedno i drugie w vpype przed wczytaniem pliku. /(Od 2026-12-01: vpype nie jest używany,
+robi to generator — patrz 5.2.)/
 
 *Jak sprawdzić bez sprzętu:* ~cargo run -- --simulate rysunek.svg~ i odczytać ~est~ ze statusu;
 ~grep "machine profile" plotly.log | tail -1~ mówi, co faktycznie obowiązuje. Uwaga: estymata
@@ -1452,6 +1453,11 @@ od razu*. Zamiast tego:
   dublowanie tego w aplikacji nie ma wartości. Ten sam powód wyjmuje *hatch-fill* z 5.4.
   /Konsekwencja:/ plotly rysuje ścieżki *w kolejności z pliku* — to teraz kontrakt, nie
   niedoróbka, i panel „Strokes" (3.7) pokazuje dokładnie to, co dał vpype.
+  /Sprostowanie (2026-12-01):/ *vpype nie jest już używany* — SVG z generatora przychodzi wprost.
+  Reorder, łączenie stykających się kresek i hatch-fill robią generatory (wzorzec: p5js21, p5js27),
+  więc decyzja i kontrakt kolejności zostają, zmienia się tylko, kto ją ustala. Zmierzone przy
+  okazji estymatą: ~linemerge~ warto mieć, 2-opt daje <1%, a ~linesimplify~ (0,05 mm) *szkodzi* —
+  robi z krzywych wielokąty o rogach >20°, które łapią rampę (2.5): 64 → 74 min na jednym pliku.
 - [ ] *5.3 Frame + estymacja czasu.* ~f~ obrysowuje bbox (pen-up); ~plan/estimate.rs~ dry-run
   czas+dystans. /Test:/ ✱ frame obrysowuje pole; estymata ~est=~ w UI. /Auto:/ U: estymata ≈ suma
   czasów segmentów (model prędkości/accel z profilu).

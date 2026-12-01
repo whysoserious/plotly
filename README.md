@@ -122,7 +122,7 @@ carriage find out.
 - **Units.** `mm`/`in` in the SVG are honoured; a unitless document is read at
   the CSS default of 96 px per inch.
 - **Order is the file's order.** plotly deliberately does no reordering,
-  joining or deduplication — that is `vpype`'s job before the file gets here
+  joining or deduplication — that is the generator's job, before the file gets here
   (DESIGN.org §14, step 5.2), and the "Strokes" panel (<kbd>s</kbd>) shows
   exactly what the file contains.
 - **Size.** A drawing that fits keeps its true size; one larger than the field
@@ -468,8 +468,8 @@ DrawCore protocol was reverse-engineered from. Nothing in the build touches it.
   the on-disk job with crash recovery. Open: the size/preview UI and system
   outline fonts of text mode (steps 4.2, 4.3), and the rest of the UX parity
   list (5.4 — copies/layers, go-to XY, mm/inch, a job queue). Path optimisation
-  (5.2) was dropped on purpose: `vpype` does reorder and hatch-fill before the
-  SVG gets here. Open hardware questions live in §15.3.
+  (5.2) was dropped on purpose: the generators order, join and hatch-fill
+  before the SVG gets here. Open hardware questions live in §15.3.
 - **Language.** Everything inside the application is English — code, comments,
   UI strings, log lines and commit messages. `DESIGN.org` and `CLAUDE.md` are
   written in Polish, being notes to the author.

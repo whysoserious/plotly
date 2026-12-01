@@ -39,8 +39,8 @@ Implementujemy plan z **sekcji 14** krok po kroku. Dla **każdego** kroku, po na
   CLI, klawisze, config, profile albo układ repo — zaktualizuj README.**
 - `DESIGN.org` — źródło prawdy o *dlaczego* (protokół, pomiary, plan §14, otwarte
   pytania §15.3). `default.conf` — pokrętła configu z komentarzem i kosztem w czasie.
-- SVG-i do rysowania powstają w `../penplotter-generators/` (szkice p5.js →
-  `vpype-process.sh` → `output.svg`). To tam jest reorder i hatch-fill (vpype),
+- SVG-i do rysowania powstają w `../penplotter-generators/` (szkice p5.js;
+  vpype nie jest już używany). To generator robi reorder, łączenie i hatch-fill,
   dlatego plotly rysuje ścieżki *w kolejności z pliku* (§14 krok 5.2). Tamto repo
   ma własny `CLAUDE.md` i **inne zasady commitowania** (wolno commitować i pushować
   bez pytania). Mapa obu projektów: `../CLAUDE.md`.
