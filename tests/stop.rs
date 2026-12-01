@@ -469,6 +469,57 @@ fn the_cutoff_says_it_is_waiting_for_the_shape() {
     worker.shutdown();
 }
 
+/// The pen depth is judged by watching a line being drawn (§2.5), so a change
+/// sent mid-stroke has to land there and then — between two ops of that
+/// stroke, not at the next shape. And `F` is modal: the stroke has to carry on
+/// at the plan's drawing feed, not at the pen's own restore feed.
+#[test]
+fn a_pen_depth_change_mid_stroke_lands_at_once_at_the_drawing_feed() {
+    let (mut worker, sent, _rt) = slow_worker();
+    // A drawing feed the restore feed (2000) cannot pass for, and no ramp, so
+    // the whole stroke runs at it.
+    let settings = PlanSettings {
+        draw_feed: 1500,
+        ramp_mm: 0.0,
+        ..PlanSettings::default()
+    };
+    let line = vec![Point::new(0.0, 0.0), Point::new(400.0, 0.0)];
+    let plan = Plan::build(&[line], &Placement::identity(), &settings);
+
+    worker.send(Command::RunPlan {
+        plan: plan.clone(),
+        progress: None,
+        start: Start::Fresh,
+    });
+    wait_until(&worker, &plan, |done| {
+        plan.stroke_progress(done).current == Some(0)
+    });
+    worker.send(Command::SetPenDownZ(5.25));
+
+    let (end, _) = wait_for_end(&worker);
+    assert!(
+        matches!(end, Some(Event::PlanDone { .. })),
+        "the plan did not run to its end: {end:?}"
+    );
+
+    worker.shutdown();
+    let sent = sent.lock().unwrap();
+    let at = sent
+        .iter()
+        .position(|l| l == "G1 G90 Z5.250 F5000")
+        .unwrap_or_else(|| panic!("the new depth never reached the machine: {sent:?}"));
+    assert_eq!(
+        sent[at + 1],
+        "G1 F1500",
+        "the stroke went on at the wrong feed"
+    );
+    assert!(
+        sent[at + 2].starts_with("G1 X"),
+        "the depth did not land inside the stroke: {:?}",
+        &sent[at..]
+    );
+}
+
 #[test]
 fn a_zero_op_reference_keeps_the_helpers_honest() {
     // Guards the test's own assumptions: the plan really has many ops, and the

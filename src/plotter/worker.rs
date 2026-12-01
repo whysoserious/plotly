@@ -840,6 +840,22 @@ fn handle_interrupt(
             abort(driver, events);
             Interrupt::Shutdown
         }
+        // The one manual control that belongs *in* a plot: the pen depth can
+        // only be judged by watching a line being drawn (§2.5), and the next
+        // pen-down can be a whole shape away. Dropping it here left the status
+        // bar showing a Z the machine never got.
+        Command::SetPenDownZ(z) => match driver.set_pen_down_z(z) {
+            Ok(()) => Interrupt::Continue,
+            // Same as a failed plan op: the Z line may have gone through and
+            // the feed restore not, and drawing on at the Z feed is worse than
+            // stopping.
+            Err(err) => {
+                tracing::error!(%err, done, "pen depth change failed mid-plan");
+                emit(events, Event::Error(err.to_string()));
+                abort(driver, events);
+                Interrupt::Stopped
+            }
+        },
         // Anything else is a no-op mid-plan.
         _ => Interrupt::Continue,
     }

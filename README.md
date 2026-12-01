@@ -220,7 +220,7 @@ STOP on the `S`). <kbd>?</kbd> shows this list in the app.
 | <kbd>M</kbd> | distance stop at any number of cm — type it, <kbd>Enter</kbd> arms it |
 | <kbd>[</kbd> / <kbd>PgUp</kbd> | pen up |
 | <kbd>]</kbd> / <kbd>PgDn</kbd> | pen down |
-| <kbd>.</kbd> / <kbd>,</kbd> | press the pen harder / lighter (Z by 0.05 mm) |
+| <kbd>.</kbd> / <kbd>,</kbd> | press the pen harder / lighter (Z by 0.05 mm) — live, mid-plot too; with the pen up it waits for the next pen down |
 | <kbd>space</kbd> | toggle the pen |
 | <kbd>h</kbd> | home the machine (lifts the pen first, then `$H`) |
 | <kbd>d</kbd> | release the motors (`$SLP`) — position unknown afterwards |

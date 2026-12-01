@@ -827,6 +827,11 @@ homing i tak jest tym, o co poprosił operator, i to on czyści alarm), preambu�
 ~stop_plan~ („zabierz pióro z papieru" to cały sens stopu) i klawisz ~[~ (odruch operatora,
 gdy widzi nib na papierze — no-op jest tu jedyną niedopuszczalną odpowiedzią). Ścieżka planu
 zostaje na przekonaniu: tam idą tysiące ruchów i stan jest świeży.
+/Poprawka (2026-10-02):/ w ~home()~ między podniesieniem a ~$H~ musi być ~drain()~ (~G4~).
+~ok~ za ruchem Z znaczy „w kolejce", a Grbl odrzuca komendy ~$~ z ~error:8~, dopóki maszyna
+się rusza. Bez tego ~$H~ padało za każdym razem, gdy podniesienie faktycznie ruszało piórem:
+pierwsze ~h~ w sesji (drugie przechodziło, bo Z już stało na miejscu) i *każda preambuła
+wznawiania* — wznowienie po restarcie nie działało od ~c6ee3fd~ (2026-09-30).
 
 *Trzy sposoby, w jakie plan może się zacząć — ~Start~ (2026-09-27).* ~Command::RunPlan~ bierze
 ~Start::Fresh~ / ~Start::Carry{index}~ / ~Start::Resume{index}~ zamiast gołego ~start_index~,
@@ -919,7 +924,7 @@ Strzałki ruszają XY krokiem; dedykowane klawisze podnoszą/opuszczają pióro.
 | ~o~ | ~~set origin~~ — *niepotrzebne*: originem jest pozycja głowicy przy ~Enter~ (2.4 pkt C) |
 | ~f~ | frame — obrysuj bbox *rysowanej* geometrii z podniesionym piórem (5.3) |
 | ~g~ | go-to XY (wpisz współrzędne) |
-| ~.~ / ~,~ | docisk pióra: ~pen_down_z~ ±0,05 mm *na żywo* (2.5) — jeśli pióro jest na dole, siada od razu na nowej wysokości; wartość w pasku statusu i w logu, do przepisania do ~config.toml~ |
+| ~.~ / ~,~ | docisk pióra: ~pen_down_z~ ±0,05 mm *na żywo* (2.5) — jeśli pióro jest na dole, siada od razu na nowej wysokości, *także w trakcie rysowania* (między dwoma opami kreski, z powrotem na feed planu; do 2026-10-02 worker gubił to w środku planu); wartość w pasku statusu i w logu, do przepisania do ~config.toml~ |
 | ~Esc~ | pause — *kooperatywna, na granicy kształtu* (nie feed-hold; sekcja 9) |
 | ~r~ | resume; wciśnięte *przed* wejściem pauzy — odwołuje ją |
 | ~S~ | *STOP* planu + pen up (kooperatywnie między op) |

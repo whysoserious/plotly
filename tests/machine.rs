@@ -39,12 +39,16 @@ fn h_is_bound_to_homing_and_clears_the_paper_first() {
     driver.home().expect("the mock answers ok");
 
     // The pen-up Z, the feed restore that Grbl's modal `F` needs after it
-    // (§2.2), and then the homing move — in that order and nothing else.
+    // (§2.2), a drain, and then the homing move — in that order and nothing
+    // else. The drain is what lets `$H` through: Grbl refuses `$` commands with
+    // `error:8` while the lift is still moving, and the mock, which never
+    // moves, cannot show that — only the order can.
     assert_eq!(
         *sent.lock().unwrap(),
         vec![
             "G1 G90 Z0.500 F5000".to_owned(),
             "G1 F2000".to_owned(),
+            "G4 P0.01".to_owned(),
             "$H".to_owned(),
         ]
     );

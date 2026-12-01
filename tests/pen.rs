@@ -68,6 +68,28 @@ fn pen_up_uses_the_raised_z_and_keeps_the_same_shape() {
     assert_eq!(driver.pen(), Pen::Up);
 }
 
+/// The pen depth is calibrated by watching the nib: with the pen down a new
+/// depth goes out at once, and with it up nothing moves — the next pen down
+/// lands at it instead.
+#[test]
+fn a_new_pen_depth_moves_a_lowered_pen_and_waits_for_a_lifted_one() {
+    let (mut driver, sent) = driver_with_log();
+
+    driver.set_pen_down_z(5.25).unwrap();
+    assert!(
+        sent.lock().unwrap().is_empty(),
+        "the pen is up, nothing to move"
+    );
+
+    driver.pen_down().unwrap();
+    sent.lock().unwrap().clear();
+    driver.set_pen_down_z(5.3).unwrap();
+    assert_eq!(
+        *sent.lock().unwrap(),
+        vec!["G1 G90 Z5.300 F5000".to_owned(), "G1 F2000".to_owned()]
+    );
+}
+
 #[test]
 fn toggle_alternates_between_the_two_z_heights() {
     let (mut driver, sent) = driver_with_log();

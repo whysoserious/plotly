@@ -1081,9 +1081,6 @@ impl App {
     }
 }
 
-/// The jog delta of an event, if it is a navigation-mode jog key press. Key
-/// releases (which some terminals emit) are ignored here so they neither add to
-/// the sum nor stop coalescing.
 /// The pen-depth change an event asks for, or `None` if it is a boundary that
 /// must not be folded into the current one. Sibling of [`jog_of`].
 fn pen_depth_of(event: &TermEvent) -> Option<f32> {
@@ -1112,6 +1109,9 @@ fn parse_cm(typed: &str) -> Option<f64> {
     (cm.is_finite() && cm > 0.0).then_some(cm)
 }
 
+/// The jog delta of an event, if it is a navigation-mode jog key press. Key
+/// releases (which some terminals emit) are ignored here so they neither add to
+/// the sum nor stop coalescing.
 fn jog_of(event: &TermEvent) -> Option<(i8, i8)> {
     let TermEvent::Key(key) = event else {
         return None;

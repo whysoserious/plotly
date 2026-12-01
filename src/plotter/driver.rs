@@ -246,6 +246,10 @@ pub struct Driver {
     jog_feed: u32,
     transform: Transform,
     pen: Pen,
+    /// The XY feed last put in force, mm/min. `F` is modal, so a Z move slipped
+    /// into the middle of a stroke has to hand back *this* — the plan's own
+    /// drawing speed — and not [`PenSettings::xy_feed`].
+    feed: u32,
     /// Best-known machine-logical position (mm). Meaningful after `$H`; the
     /// host tracks it by dead reckoning since the firmware volunteers nothing
     /// but `?` (§2.4). Used for the preview cursor (step 2.5).
@@ -267,6 +271,7 @@ impl Driver {
             jog_feed: DEFAULT_JOG_FEED,
             transform: Transform::idraw(),
             pen: Pen::Up,
+            feed: PenSettings::default().xy_feed,
             pos: Point::new(0.0, 0.0),
             pos_trusted: true,
         }
@@ -387,12 +392,25 @@ impl Driver {
     /// it wrong floods ink at the point of contact (§2.5). It is worth a key
     /// rather than a config file and a restart: the only way to judge it is to
     /// watch a line being drawn.
+    ///
+    /// Mid-plot the Z move is queued between two XY moves of the stroke, so the
+    /// feed it hands back is the one the plan was drawing at.
     pub fn set_pen_down_z(&mut self, z: f32) -> Result<(), DriverError> {
         self.settings.down_z = z;
-        tracing::info!(pen_down_z = z, "pen-down height changed");
         if self.pen == Pen::Down {
+            tracing::info!(
+                pen_down_z = z,
+                "pen-down height changed; landing again at it"
+            );
             self.move_pen_now(Pen::Down)?;
-            self.command(&format!("G1 F{}", self.settings.xy_feed))?;
+            self.set_feed(self.feed)?;
+        } else {
+            // Worded for the log panel: with the pen up the machine stands
+            // still, and a number changing on its own reads as a dead key.
+            tracing::info!(
+                pen_down_z = z,
+                "pen-down height changed; the pen is up, nothing moves until the next pen down"
+            );
         }
         Ok(())
     }
@@ -409,7 +427,12 @@ impl Driver {
         // gets dragged the length of the sheet to the home corner. Best-effort:
         // if the lift is refused, homing is still what the operator asked for,
         // and it is also what clears the alarm that would have refused it.
-        if let Err(err) = self.force_pen_up() {
+        //
+        // The drain is not optional: `ok` only means the lift is queued, and
+        // Grbl refuses a `$` command (`error:8`) while anything is still
+        // moving. Without it `$H` failed every time the lift actually moved the
+        // pen — the first `h` of a session, and every resume preamble.
+        if let Err(err) = self.force_pen_up().and_then(|()| self.drain()) {
             tracing::warn!(%err, "could not lift the pen before homing; homing anyway");
         }
         self.command_within("$H", HOMING_TIMEOUT)?;
@@ -517,7 +540,9 @@ impl Driver {
 
     /// Set the modal feed rate (mm/min) for subsequent moves.
     pub fn set_feed(&mut self, feed: u32) -> Result<(), DriverError> {
-        self.command(&format!("G1 F{feed}"))
+        self.command(&format!("G1 F{feed}"))?;
+        self.feed = feed;
+        Ok(())
     }
 
     /// Pause in place for `seconds` (`G4 P`).
@@ -666,8 +691,7 @@ impl Driver {
                 }
             }
         }
-        self.command(&format!("G1 F{}", self.settings.xy_feed))?;
-        Ok(())
+        self.set_feed(self.settings.xy_feed)
     }
 
     /// Block until the machine reports `Idle` — the barrier `G4` is only
