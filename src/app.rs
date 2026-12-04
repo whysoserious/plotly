@@ -288,6 +288,7 @@ impl App {
                 }
                 Event::PlanDone {
                     elapsed_secs,
+                    homed,
                     motors_released,
                 } => {
                     self.pausing = false;
@@ -306,10 +307,11 @@ impl App {
                     // carriage can be pushed by hand that is only true until
                     // somebody pushes it. `h` re-establishes it.
                     let time = ui::fmt_duration(elapsed_secs);
+                    let parked = if homed { " - back home" } else { "" };
                     self.note = Some(if motors_released {
-                        format!("done in {time} - motors released, home (h) before the next plot")
+                        format!("done in {time}{parked} - motors released, home (h) before the next plot")
                     } else {
-                        format!("done in {time}")
+                        format!("done in {time}{parked}")
                     });
                 }
                 Event::Aborted(cause) => {

@@ -161,8 +161,12 @@ pub enum Event {
     /// normally are, and then the machine position is only trustworthy until
     /// somebody moves the carriage — which the operator has to be told, since
     /// the next plot takes its origin from where the head is (§2.4 C).
+    ///
+    /// `homed` says whether the head made it back to the home corner (`$H`)
+    /// after the drawing, which a finished plan always tries.
     PlanDone {
         elapsed_secs: f64,
+        homed: bool,
         motors_released: bool,
     },
     /// The plan was stopped or aborted before the end; `StopCause` says by
@@ -612,6 +616,21 @@ fn run_plan(
         }
     }
 
+    // Park the head at the home corner (user request): the finished sheet
+    // comes off a bed with the carriage out of the way, and the machine starts
+    // the next session from where `$H` would put it anyway. `home` lifts the
+    // pen and drains first, so the last shape is down before anything moves.
+    // A homing that fails is not a failed plot — the drawing is on the paper —
+    // so it only costs the note its "back home".
+    emit(events, Event::Busy("homing".to_owned()));
+    let homed = match driver.home() {
+        Ok(()) => true,
+        Err(err) => {
+            tracing::warn!(%err, "could not home after the plan");
+            false
+        }
+    };
+
     // Release the steppers now the drawing is down (user request). A finished
     // plot can sit on the bed for hours before anyone comes back — the log had
     // one finish at 05:58 and the coils still energised at 09:28 — and there is
@@ -638,6 +657,7 @@ fn run_plan(
         events,
         Event::PlanDone {
             elapsed_secs,
+            homed,
             motors_released,
         },
     );
@@ -1160,5 +1180,58 @@ mod tests {
             drained < slept,
             "the motors were cut before the machine finished: {lines:?}"
         );
+    }
+
+    /// A finished plot parks the head at the home corner (user request):
+    /// `$H` after the last shape is down and before the motors are released —
+    /// homing with the steppers off would not move anything.
+    #[test]
+    fn a_finished_plan_homes_before_releasing_the_motors() {
+        use crate::geometry::{Placement, Point};
+        use crate::plan::{Plan, PlanSettings};
+        use crate::plotter::mock::MockTransport;
+        use crate::plotter::Connection;
+
+        let plan = Plan::build(
+            &[vec![Point::new(0.0, 0.0), Point::new(10.0, 0.0)]],
+            &Placement::identity(),
+            &PlanSettings::default(),
+        );
+        let mock = MockTransport::new();
+        let sent = mock.sent_handle();
+        let driver = Driver::new(Connection {
+            transport: Box::new(mock),
+            version: "DrawCore V2.10".to_owned(),
+            port: "mock".to_owned(),
+        });
+        let worker = Worker::spawn(driver);
+
+        worker.send(Command::RunPlan {
+            plan,
+            progress: None,
+            start: Start::Fresh,
+        });
+
+        let mut homed = None;
+        for _ in 0..400 {
+            if let Some(Event::PlanDone { homed: h, .. }) =
+                worker.recv_timeout(Duration::from_millis(50))
+            {
+                homed = Some(h);
+                break;
+            }
+        }
+        assert_eq!(homed, Some(true), "the plan did not report homing");
+
+        let lines = sent.lock().unwrap().clone();
+        let last_draw = lines.iter().rposition(|l| l.starts_with("G1"));
+        let home = lines.iter().position(|l| l == "$H");
+        let slept = lines.iter().position(|l| l == "$SLP");
+        assert!(home.is_some(), "the head was not sent home: {lines:?}");
+        assert!(
+            last_draw < home,
+            "homed before the drawing ended: {lines:?}"
+        );
+        assert!(home < slept, "released the motors before homing: {lines:?}");
     }
 }

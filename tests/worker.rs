@@ -277,8 +277,14 @@ fn carrying_on_does_not_home_and_continues_from_the_stop_point() {
     worker.shutdown();
 
     let sent = sent.lock().unwrap();
+    // The finished plan homes at its very end (the head parks there), so only
+    // a `$H` before the drawing carries on counts.
+    let first_draw = sent
+        .iter()
+        .position(|l| l.starts_with("G1 X"))
+        .expect("nothing was drawn");
     assert!(
-        !sent.iter().any(|l| l == "$H"),
+        !sent[..first_draw].iter().any(|l| l == "$H"),
         "carrying on homed the machine: {sent:?}"
     );
 

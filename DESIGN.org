@@ -1020,12 +1020,20 @@ Wstrzymanie *nie* jest realtime i celowo *nie* hamuje w połowie kreski:
   gdyby kiedyś potrzebne było twarde zatrzymanie w ruchu.
 
 *Koniec plota gasi silniki (2026-09-14, decyzja użytkownika).* Plan, który doszedł do końca,
-robi po kolei: ~drain~ (~G4~) → zapis ~finish~ → ~$SLP~ → ~PlanDone~. Skończony rysunek potrafi
+robi po kolei: ~drain~ (~G4~) → zapis ~finish~ → ~$H~ (od 2026-12-04) → ~$SLP~ → ~PlanDone~. Skończony rysunek potrafi
 leżeć na blacie godzinami (log: koniec 05:58, silniki zgaszone ręcznie dopiero 09:28), a nie ma
 już czego trzymać w miejscu. ~drain~ *przed* ~$SLP~ jest obowiązkowy — odcięcie zasilania przy
 pełnym buforze porzuciłoby ostatni kształt.
 /Tylko po normalnym końcu:/ stop, cutoff i panic zostawiają silniki pod napięciem, bo taki
 wydruk zwykle się wznawia albo poprawia.
+
+*Koniec plota wraca do home (2026-12-04, decyzja użytkownika).* Między ~finish~ a ~$SLP~ stoi
+~Driver::home~: pióro w górę → ~drain~ → ~$H~. Karetka zjeżdża z arkusza, a następny ~Enter~
+startuje z rogu home, zamiast z ostatniego punktu rysunku (który i tak był przypadkowym
+originem). ~$H~ musi iść *przed* ~$SLP~ — na zgaszonych silnikach nic by nie pojechało.
+Nieudane bazowanie to tylko ostrzeżenie w logu, nie błąd plota (rysunek już leży);
+~PlanDone::homed~ niesie wynik do noty (~done in … - back home - motors released, …~).
+Stop, pauza i cutoff *nie* bazują — wydruk ma się dać kontynuować z miejsca stopu.
 
 *Cena: origin. Dlatego jest głośna.* Po ~$SLP~ karetkę można pchnąć ręką, a maszyna bez
 sprzężenia zwrotnego tego nie zauważy — pytanie o ~MPos~ też nie pomoże, bo firmware wie tyle

@@ -110,6 +110,13 @@ there. Press <kbd>f</kbd> first to trace the bounding box with the pen up; if
 the drawing would run off the field, the log says so instead of letting the
 carriage find out.
 
+**When the plot ends** the pen lifts, the head goes back to the home corner
+(`$H`) and the motors are released — the status bar reads
+`done in … - back home - motors released, …`. So the next <kbd>Enter</kbd>
+places a drawing at the home corner unless you jog somewhere else first. A
+stopped, paused or cut-off plot does **not** go home: it stays where it stopped
+so it can be carried on.
+
 ### What plotly does with an SVG
 
 - **Geometry only.** Paths, and the basic shapes/`use`/transforms `usvg`
